@@ -32,7 +32,7 @@ export const InvoiceSchema = z.object({
   to: PartySchema,
   currency: z.string().min(1).default("GBP"),
   lineItems: z.array(LineItemSchema).min(1, "Add at least one line item"),
-  taxRate: z.number().min(0).max(100).default(0), // percent
+  taxRate: z.number().min(0).max(100).default(20), // VAT %, UK standard rate
   notes: z.string().optional(),
 });
 
@@ -62,7 +62,7 @@ export function emptyInvoice(): Invoice {
     to: { name: "", email: "", address: "", phone: "" },
     currency: "GBP",
     lineItems: [{ description: "", quantity: 1, unitPrice: 0 }],
-    taxRate: 0,
+    taxRate: 20,
     notes: "",
   };
 }

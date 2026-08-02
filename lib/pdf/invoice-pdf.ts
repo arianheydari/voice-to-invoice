@@ -234,7 +234,7 @@ function drawInvoice(doc: PDFKit.PDFDocument, invoice: Invoice) {
 
   totalRow("Subtotal", formatMoney(subtotal, currency));
   totalRow(
-    `Tax (${formatQty(invoice.taxRate)}%)`,
+    `VAT (${formatQty(invoice.taxRate)}%)`,
     formatMoney(taxAmount, currency)
   );
   doc

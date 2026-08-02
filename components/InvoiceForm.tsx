@@ -16,10 +16,6 @@ interface InvoiceFormProps {
   emailing: boolean;
 }
 
-const input =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
-const label = "mb-1 block text-xs font-medium text-slate-500";
-
 export default function InvoiceForm({
   invoice,
   onGenerate,
@@ -39,11 +35,7 @@ export default function InvoiceForm({
     mode: "onBlur",
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "lineItems",
-  });
-
+  const { fields, append, remove } = useFieldArray({ control, name: "lineItems" });
   const [watermark, setWatermark] = useState(invoice.from.name || "INVOICE");
   const [lockMode, setLockMode] = useState<LockMode>("password");
 
@@ -62,102 +54,76 @@ export default function InvoiceForm({
   const emailInvoice = handleSubmit((data) => onEmail(data, watermark, lockMode));
 
   return (
-    <form onSubmit={submit} className="space-y-8">
+    <form onSubmit={submit} className="space-y-9">
       {/* Meta */}
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div>
-          <label className={label}>Invoice #</label>
-          <input className={input} {...register("invoiceNumber")} />
-        </div>
-        <div>
-          <label className={label}>Issue date</label>
-          <input type="date" className={input} {...register("issueDate")} />
-        </div>
-        <div>
-          <label className={label}>Due date</label>
-          <input type="date" className={input} {...register("dueDate")} />
-        </div>
-        <div>
-          <label className={label}>Currency</label>
-          <input
-            className={`${input} uppercase`}
-            maxLength={3}
-            {...register("currency")}
-          />
-        </div>
+        <Field label="Invoice №">
+          <input className="field font-mono tabular-nums" {...register("invoiceNumber")} />
+        </Field>
+        <Field label="Issue date">
+          <input type="date" className="field font-mono" {...register("issueDate")} />
+        </Field>
+        <Field label="Due date">
+          <input type="date" className="field font-mono" {...register("dueDate")} />
+        </Field>
+        <Field label="Currency">
+          <input className="field font-mono uppercase" maxLength={3} {...register("currency")} />
+        </Field>
       </section>
 
       {/* Parties */}
-      <section className="grid gap-6 md:grid-cols-2">
-        <PartyFields
-          title="From"
-          register={register}
-          base="from"
-          nameError={errors.from?.name?.message}
-        />
-        <PartyFields
-          title="Bill to"
-          register={register}
-          base="to"
-          nameError={errors.to?.name?.message}
-        />
+      <section className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <Party title="From" register={register} base="from" nameError={errors.from?.name?.message} />
+        <Party title="Bill to" register={register} base="to" nameError={errors.to?.name?.message} />
       </section>
 
-      {/* Line items */}
+      {/* Line items — the ledger */}
       <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-700">Line items</h3>
+        <div className="mb-3 flex items-center justify-between">
+          <p className="eyebrow">Line items</p>
           <button
             type="button"
-            onClick={() =>
-              append({ description: "", quantity: 1, unitPrice: 0 })
-            }
-            className="text-sm font-medium text-indigo-600 hover:underline"
+            onClick={() => append({ description: "", quantity: 1, unitPrice: 0 })}
+            className="font-mono text-[12px] uppercase tracking-[0.12em] text-accent hover:underline"
           >
-            + Add item
+            + Add row
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-slate-200">
-          <div className="hidden grid-cols-[1fr_80px_110px_110px_36px] gap-2 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-500 sm:grid">
-            <span>Description</span>
-            <span className="text-right">Qty</span>
-            <span className="text-right">Unit price</span>
-            <span className="text-right">Amount</span>
+        <div className="overflow-hidden rounded-xl border border-line-strong">
+          <div className="hidden grid-cols-[1fr_70px_100px_100px_32px] gap-3 border-b border-line-strong bg-surface-sunk px-4 py-2.5 sm:grid">
+            <span className="eyebrow">Description</span>
+            <span className="eyebrow text-right">Qty</span>
+            <span className="eyebrow text-right">Unit</span>
+            <span className="eyebrow text-right">Amount</span>
             <span />
           </div>
 
           {fields.map((field, i) => (
             <div
               key={field.id}
-              className="grid grid-cols-2 gap-2 border-t border-slate-100 px-3 py-2 sm:grid-cols-[1fr_80px_110px_110px_36px] sm:items-center"
+              className="grid grid-cols-2 items-center gap-2 border-t border-line px-4 py-2.5 first:border-t-0 sm:grid-cols-[1fr_70px_100px_100px_32px] sm:gap-3"
             >
-              <div className="col-span-2 sm:col-span-1">
-                <input
-                  className={input}
-                  placeholder="Description"
-                  {...register(`lineItems.${i}.description` as const)}
-                />
-              </div>
+              <input
+                className="field col-span-2 sm:col-span-1"
+                placeholder="Description"
+                {...register(`lineItems.${i}.description` as const)}
+              />
               <input
                 type="number"
                 step="1"
                 min="0"
-                className={`${input} text-right`}
-                {...register(`lineItems.${i}.quantity` as const, {
-                  valueAsNumber: true,
-                })}
+                className="field text-right font-mono tabular-nums"
+                {...register(`lineItems.${i}.quantity` as const, { valueAsNumber: true })}
               />
               <input
                 type="number"
                 step="0.01"
                 min="0"
-                className={`${input} text-right`}
-                {...register(`lineItems.${i}.unitPrice` as const, {
-                  valueAsNumber: true,
-                })}
+                className="field text-right font-mono tabular-nums"
+                {...register(`lineItems.${i}.unitPrice` as const, { valueAsNumber: true })}
               />
-              <div className="flex items-center justify-end pr-1 text-sm font-medium tabular-nums text-slate-700">
+              <div className="text-right font-mono text-sm tabular-nums text-ink">
                 {formatMoney(
                   lineTotal({
                     quantity: Number(values.lineItems?.[i]?.quantity) || 0,
@@ -169,9 +135,9 @@ export default function InvoiceForm({
               <button
                 type="button"
                 onClick={() => fields.length > 1 && remove(i)}
-                className="justify-self-end text-slate-400 hover:text-red-500 disabled:opacity-30"
                 disabled={fields.length <= 1}
-                aria-label="Remove item"
+                className="justify-self-end text-ink-faint transition hover:text-danger disabled:opacity-30"
+                aria-label="Remove row"
               >
                 ✕
               </button>
@@ -179,46 +145,45 @@ export default function InvoiceForm({
           ))}
         </div>
         {errors.lineItems && (
-          <p className="mt-1 text-xs text-red-600">
-            Each item needs a description, quantity, and price.
+          <p className="mt-2 text-xs text-danger">
+            Each row needs a description, quantity, and price.
           </p>
         )}
       </section>
 
-      {/* Tax + notes + totals */}
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-4">
-          <div className="w-40">
-            <label className={label}>Tax rate (%)</label>
-            <input
-              type="number"
-              step="0.1"
-              min="0"
-              max="100"
-              className={input}
-              {...register("taxRate", { valueAsNumber: true })}
-            />
+      {/* Settings + receipt */}
+      <section className="grid gap-8 md:grid-cols-2">
+        <div className="space-y-5">
+          <div className="w-36">
+            <Field label="VAT %">
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                max="100"
+                className="field font-mono tabular-nums"
+                {...register("taxRate", { valueAsNumber: true })}
+              />
+            </Field>
           </div>
-          <div>
-            <label className={label}>Notes</label>
+          <Field label="Notes">
             <textarea
-              rows={3}
-              className={input}
-              placeholder="Payment terms, thank-you note…"
+              rows={2}
+              className="field resize-none"
+              placeholder="Payment terms, thank-you…"
               {...register("notes")}
             />
-          </div>
-          <div>
-            <label className={label}>PDF watermark text</label>
+          </Field>
+          <Field label="Watermark text">
             <input
-              className={input}
+              className="field"
               value={watermark}
               onChange={(e) => setWatermark(e.target.value)}
               placeholder="e.g. your business name"
             />
-          </div>
+          </Field>
           <div>
-            <label className={label}>PDF protection</label>
+            <p className="eyebrow mb-2">Protection</p>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -230,49 +195,50 @@ export default function InvoiceForm({
                   key={mode}
                   type="button"
                   onClick={() => setLockMode(mode)}
-                  className={`rounded-md border px-3 py-2 text-left transition ${
+                  className={`rounded-lg border px-3 py-2.5 text-left transition ${
                     lockMode === mode
-                      ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                      : "border-slate-300 text-slate-600 hover:border-slate-400"
+                      ? "border-accent bg-accent-soft"
+                      : "border-line-strong hover:border-ink-faint"
                   }`}
                 >
-                  <span className="block text-xs font-semibold">{title}</span>
-                  <span className="block text-[11px] opacity-80">{sub}</span>
+                  <span
+                    className={`block text-[13px] font-semibold ${
+                      lockMode === mode ? "text-accent-deep" : "text-ink"
+                    }`}
+                  >
+                    {title}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-wide text-ink-faint">
+                    {sub}
+                  </span>
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg bg-slate-50 p-5">
-          <Row label="Subtotal" value={formatMoney(totals.subtotal, currency)} />
-          <Row
-            label={`Tax (${Number(values.taxRate) || 0}%)`}
+        {/* Receipt */}
+        <div className="self-start rounded-xl border border-line-strong bg-surface-sunk p-6">
+          <ReceiptRow label="Subtotal" value={formatMoney(totals.subtotal, currency)} />
+          <ReceiptRow
+            label={`VAT · ${Number(values.taxRate) || 0}%`}
             value={formatMoney(totals.taxAmount, currency)}
           />
-          <div className="my-2 border-t border-slate-200" />
-          <Row
-            label="Total"
-            value={formatMoney(totals.total, currency)}
-            strong
-          />
+          <div className="my-3 border-t border-dashed border-line-strong" />
+          <div className="flex items-baseline justify-between">
+            <span className="eyebrow">Total due</span>
+            <span className="font-mono text-2xl font-semibold tabular-nums text-copper">
+              {formatMoney(totals.total, currency)}
+            </span>
+          </div>
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <button
-          type="button"
-          onClick={emailInvoice}
-          disabled={emailing || generating}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-        >
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-6">
+        <button type="button" onClick={emailInvoice} disabled={emailing || generating} className="btn btn-ghost">
           {emailing ? "Sending…" : "Email to client"}
         </button>
-        <button
-          type="submit"
-          disabled={generating || emailing}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
-        >
+        <button type="submit" disabled={generating || emailing} className="btn btn-primary">
           {generating
             ? "Generating…"
             : lockMode === "signature"
@@ -284,37 +250,26 @@ export default function InvoiceForm({
   );
 }
 
-function Row({
-  label,
-  value,
-  strong,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-1">
-      <span
-        className={
-          strong ? "text-base font-semibold text-slate-900" : "text-sm text-slate-500"
-        }
-      >
-        {label}
-      </span>
-      <span
-        className={`tabular-nums ${
-          strong ? "text-lg font-bold text-indigo-600" : "text-sm text-slate-800"
-        }`}
-      >
-        {value}
-      </span>
+    <label className="block">
+      <span className="eyebrow mb-1.5 block">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function ReceiptRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between py-1.5">
+      <span className="text-sm text-ink-soft">{label}</span>
+      <span className="font-mono text-sm tabular-nums text-ink">{value}</span>
     </div>
   );
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function PartyFields({
+function Party({
   title,
   register,
   base,
@@ -327,26 +282,25 @@ function PartyFields({
 }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
-      <div>
-        <label className={label}>Name</label>
-        <input className={input} {...register(`${base}.name`)} />
-        {nameError && <p className="mt-1 text-xs text-red-600">{nameError}</p>}
-      </div>
+      <p className="eyebrow flex items-center gap-2">
+        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+        {title}
+      </p>
+      <Field label="Name">
+        <input className="field" {...register(`${base}.name`)} />
+      </Field>
+      {nameError && <p className="-mt-1 text-xs text-danger">{nameError}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={label}>Email</label>
-          <input className={input} {...register(`${base}.email`)} />
-        </div>
-        <div>
-          <label className={label}>Phone</label>
-          <input className={input} {...register(`${base}.phone`)} />
-        </div>
+        <Field label="Email">
+          <input className="field" {...register(`${base}.email`)} />
+        </Field>
+        <Field label="Phone">
+          <input className="field" {...register(`${base}.phone`)} />
+        </Field>
       </div>
-      <div>
-        <label className={label}>Address</label>
-        <input className={input} {...register(`${base}.address`)} />
-      </div>
+      <Field label="Address">
+        <input className="field" {...register(`${base}.address`)} />
+      </Field>
     </div>
   );
 }

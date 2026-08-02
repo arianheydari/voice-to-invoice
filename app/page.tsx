@@ -10,6 +10,8 @@ import { loadProfile, applyProfile } from "@/lib/profile";
 type Status = "idle" | "transcribing" | "extracting" | "generating";
 type LockMode = "password" | "signature";
 
+const STEPS = ["Speak", "Review", "Send"] as const;
+
 async function asError(res: Response, fallback: string): Promise<string> {
   try {
     const data = await res.json();
@@ -42,7 +44,6 @@ export default function Home() {
       });
       if (!res.ok) throw new Error(await asError(res, "Extraction failed."));
       const data = await res.json();
-      // Autofill "From" (and defaults) from the saved business profile.
       setInvoice(applyProfile(data.invoice, loadProfile()));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Extraction failed.");
@@ -104,7 +105,7 @@ export default function Home() {
       URL.revokeObjectURL(url);
       setNotice(
         lockMode === "signature"
-          ? "Downloaded a digitally signed (tamper-evident) PDF."
+          ? "Downloaded a digitally signed, tamper-evident PDF."
           : "Downloaded a password-locked PDF."
       );
     } catch (e) {
@@ -146,67 +147,71 @@ export default function Home() {
     setNotice(null);
   }
 
+  const currentStep = invoice ? 2 : 1;
+
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
-      <header className="mb-8 text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-          Voice <span className="text-indigo-600">→</span> Invoice
-        </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Speak the job. Review the draft. Download or email a watermarked,
-          locked PDF.
-        </p>
-      </header>
-
-      {error && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div className="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          {notice}
-        </div>
-      )}
-
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
       {!invoice ? (
-        <div className="space-y-6">
+        <div className="rise space-y-8">
+          {/* Hero — the thesis */}
+          <header className="max-w-xl">
+            <p className="eyebrow mb-4">Voice → Invoice</p>
+            <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-5xl">
+              Say the job.
+              <br />
+              We&apos;ll cut the invoice.
+            </h1>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-soft">
+              Speak a few sentences. It transcribes, itemises the figures, and
+              hands you a watermarked — or digitally signed — PDF to send.
+            </p>
+          </header>
+
+          <Stepper current={currentStep} />
+
           <BusinessProfileCard />
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-            {status === "transcribing" || status === "extracting" ? (
-              <Busy
-                label={
-                  status === "transcribing"
-                    ? "Transcribing your recording…"
-                    : "Reading the details into an invoice…"
-                }
-              />
-            ) : (
-              <Recorder onAudio={handleAudio} disabled={busy} />
-            )}
+          {/* Step 01 — Speak */}
+          <section className="panel overflow-hidden">
+            <div className="flex items-center justify-between border-b border-line px-5 py-3">
+              <span className="eyebrow">
+                <span className="text-accent">01</span> · Speak it
+              </span>
+            </div>
+            <div className="px-6 py-8">
+              {status === "transcribing" || status === "extracting" ? (
+                <Busy
+                  label={
+                    status === "transcribing"
+                      ? "Transcribing your recording…"
+                      : "Itemising the details…"
+                  }
+                />
+              ) : (
+                <Recorder onAudio={handleAudio} disabled={busy} />
+              )}
+            </div>
           </section>
 
-          <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-slate-400">
-            <span className="h-px flex-1 bg-slate-200" />
-            or type it
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
+          {error && <Banner tone="danger">{error}</Banner>}
+          {notice && <Banner tone="accent">{notice}</Banner>}
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          {/* Or type it */}
+          <section className="panel px-5 py-5">
+            <p className="eyebrow mb-3">Or type it</p>
             <textarea
               rows={3}
               value={manualText}
               onChange={(e) => setManualText(e.target.value)}
               disabled={busy}
               placeholder='e.g. "Invoice Jane Smith for two hours of labour at £45 an hour plus £30 of parts, 20% VAT, due in 14 days."'
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="field resize-none"
             />
             <div className="mt-3 flex justify-end">
               <button
                 onClick={handleManual}
                 disabled={busy || !manualText.trim()}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                className="btn btn-dark"
               >
                 Create draft
               </button>
@@ -214,40 +219,52 @@ export default function Home() {
           </section>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-800">
-              Review &amp; edit
-            </h2>
+        <div className="rise space-y-8">
+          <Stepper current={currentStep} />
+
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="eyebrow mb-2">
+                <span className="text-accent">02</span> · Review &amp; edit
+              </p>
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
+                Check the figures
+              </h2>
+            </div>
             <button
               onClick={reset}
-              className="text-sm font-medium text-slate-500 hover:text-slate-800"
+              className="font-mono text-[12px] uppercase tracking-[0.12em] text-ink-faint hover:text-ink"
             >
               ← Start over
             </button>
           </div>
 
+          {error && <Banner tone="danger">{error}</Banner>}
+          {notice && <Banner tone="accent">{notice}</Banner>}
+
           {transcript && (
-            <details className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-              <summary className="cursor-pointer font-medium text-slate-700">
-                Transcript
+            <details className="panel px-5 py-3 text-sm text-ink-soft">
+              <summary className="eyebrow cursor-pointer">
+                Heard transcript
               </summary>
-              <p className="mt-2 whitespace-pre-wrap">{transcript}</p>
+              <p className="mt-3 leading-relaxed">{transcript}</p>
             </details>
           )}
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <p className="mb-6 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
-              Voice and AI can mishear figures — please check names and amounts
-              before generating.
+          <div className="panel overflow-hidden">
+            <p className="border-b border-line bg-surface-sunk px-6 py-3 text-[13px] text-copper">
+              Voice and AI can mishear figures — check names and amounts before
+              you generate.
             </p>
-            <InvoiceForm
-              invoice={invoice}
-              onGenerate={handleGenerate}
-              onEmail={handleEmail}
-              generating={status === "generating"}
-              emailing={emailing}
-            />
+            <div className="px-5 py-6 sm:px-7">
+              <InvoiceForm
+                invoice={invoice}
+                onGenerate={handleGenerate}
+                onEmail={handleEmail}
+                generating={status === "generating"}
+                emailing={emailing}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -255,11 +272,64 @@ export default function Home() {
   );
 }
 
+function Stepper({ current }: { current: number }) {
+  return (
+    <ol className="flex items-center gap-2 font-mono text-[12px]">
+      {STEPS.map((label, i) => {
+        const n = i + 1;
+        const active = n === current;
+        const done = n < current;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              className={`flex items-center gap-2 rounded-full border px-3 py-1 tracking-wide transition ${
+                active
+                  ? "border-accent bg-accent-soft text-accent"
+                  : done
+                    ? "border-line-strong text-ink-soft"
+                    : "border-line text-ink-faint"
+              }`}
+            >
+              <span className="tabular-nums">
+                {done ? "✓" : String(n).padStart(2, "0")}
+              </span>
+              <span className="uppercase tracking-[0.1em]">{label}</span>
+            </span>
+            {n < STEPS.length && (
+              <span className="h-px w-4 bg-line-strong" aria-hidden />
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Banner({
+  tone,
+  children,
+}: {
+  tone: "danger" | "accent";
+  children: React.ReactNode;
+}) {
+  const styles =
+    tone === "danger"
+      ? "border-danger/25 bg-danger/8 text-danger"
+      : "border-accent/25 bg-accent-soft text-accent-deep";
+  return (
+    <div className={`rounded-xl border px-4 py-3 text-sm ${styles}`}>
+      {children}
+    </div>
+  );
+}
+
 function Busy({ label }: { label: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-6">
-      <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
-      <p className="text-sm text-slate-500">{label}</p>
+    <div className="flex flex-col items-center gap-4 py-8">
+      <span className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+      <p className="font-mono text-[13px] tracking-wide text-ink-soft">
+        {label}
+      </p>
     </div>
   );
 }

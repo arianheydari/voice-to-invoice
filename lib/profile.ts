@@ -10,13 +10,12 @@ export interface BusinessProfile {
   address: string;
   phone: string;
   currency: string;
-  taxRate: number;
 }
 
 const KEY = "vti_business_profile";
 
 export function emptyProfile(): BusinessProfile {
-  return { name: "", email: "", address: "", phone: "", currency: "GBP", taxRate: 0 };
+  return { name: "", email: "", address: "", phone: "", currency: "GBP" };
 }
 
 export function loadProfile(): BusinessProfile | null {
@@ -59,6 +58,5 @@ export function applyProfile(invoice: Invoice, p: BusinessProfile | null): Invoi
       phone: invoice.from.phone || p.phone,
     },
     currency: invoice.currency || p.currency || "GBP",
-    taxRate: invoice.taxRate || p.taxRate || 0,
   };
 }

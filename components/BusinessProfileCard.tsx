@@ -10,10 +10,6 @@ import {
   hasProfile,
 } from "@/lib/profile";
 
-const input =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
-const label = "mb-1 block text-xs font-medium text-slate-500";
-
 export default function BusinessProfileCard() {
   const [profile, setProfile] = useState<BusinessProfile>(emptyProfile());
   const [open, setOpen] = useState(false);
@@ -21,11 +17,8 @@ export default function BusinessProfileCard() {
 
   useEffect(() => {
     const p = loadProfile();
-    if (p) {
-      setProfile(p);
-    } else {
-      setOpen(true); // first run — nudge them to fill it in
-    }
+    if (p) setProfile(p);
+    else setOpen(true); // first run — nudge them to fill it in
   }, []);
 
   const set = (patch: Partial<BusinessProfile>) => {
@@ -46,106 +39,86 @@ export default function BusinessProfileCard() {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="panel overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between px-5 py-3 text-left"
+        className="flex w-full items-center justify-between px-5 py-3.5 text-left"
       >
-        <span className="text-sm font-semibold text-slate-700">
-          Your business
-          <span className="ml-2 font-normal text-slate-400">
+        <span className="flex items-center gap-2.5">
+          <span className="eyebrow">Your business</span>
+          <span className="text-[13px] text-ink-faint">
             {hasProfile(profile)
-              ? `· ${profile.name || "saved"} — autofills every invoice`
-              : "· set once, autofills every invoice"}
+              ? `${profile.name || "saved"} — autofills every invoice`
+              : "set once, autofills every invoice"}
           </span>
         </span>
-        <span className="text-slate-400">{open ? "▲" : "▼"}</span>
+        <span className="font-mono text-xs text-ink-faint">{open ? "–" : "+"}</span>
       </button>
 
       {open && (
-        <div className="space-y-4 border-t border-slate-100 px-5 py-4">
+        <div className="space-y-4 border-t border-line px-5 py-5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className={label}>Business name</label>
+            <Field className="sm:col-span-2" label="Business name">
               <input
-                className={input}
+                className="field"
                 value={profile.name}
                 onChange={(e) => set({ name: e.target.value })}
                 placeholder="Acme Roofing Ltd"
               />
-            </div>
-            <div>
-              <label className={label}>Email</label>
+            </Field>
+            <Field label="Email">
+              <input className="field" value={profile.email} onChange={(e) => set({ email: e.target.value })} />
+            </Field>
+            <Field label="Phone">
+              <input className="field" value={profile.phone} onChange={(e) => set({ phone: e.target.value })} />
+            </Field>
+            <Field className="sm:col-span-2" label="Address">
+              <input className="field" value={profile.address} onChange={(e) => set({ address: e.target.value })} />
+            </Field>
+            <Field label="Default currency">
               <input
-                className={input}
-                value={profile.email}
-                onChange={(e) => set({ email: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className={label}>Phone</label>
-              <input
-                className={input}
-                value={profile.phone}
-                onChange={(e) => set({ phone: e.target.value })}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={label}>Address</label>
-              <input
-                className={input}
-                value={profile.address}
-                onChange={(e) => set({ address: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className={label}>Default currency</label>
-              <input
-                className={`${input} uppercase`}
+                className="field font-mono uppercase"
                 maxLength={3}
                 value={profile.currency}
                 onChange={(e) => set({ currency: e.target.value.toUpperCase() })}
               />
-            </div>
-            <div>
-              <label className={label}>Default tax rate (%)</label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                max="100"
-                className={input}
-                value={profile.taxRate}
-                onChange={(e) => set({ taxRate: Number(e.target.value) || 0 })}
-              />
-            </div>
+            </Field>
           </div>
 
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={onClear}
-              className="text-xs text-slate-400 hover:text-red-500"
-            >
+          <div className="flex items-center justify-between pt-1">
+            <button type="button" onClick={onClear} className="font-mono text-[11px] uppercase tracking-wide text-ink-faint hover:text-danger">
               Clear
             </button>
             <div className="flex items-center gap-3">
-              {saved && <span className="text-xs text-green-600">Saved ✓</span>}
-              <button
-                type="button"
-                onClick={onSave}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-              >
+              {saved && <span className="font-mono text-[11px] uppercase tracking-wide text-accent">Saved ✓</span>}
+              <button type="button" onClick={onSave} className="btn btn-dark">
                 Save details
               </button>
             </div>
           </div>
-          <p className="text-xs text-slate-400">
-            Stored only in this browser (localStorage). Never uploaded.
+          <p className="font-mono text-[10px] uppercase tracking-wide text-ink-faint">
+            Stored only in this browser · never uploaded
           </p>
         </div>
       )}
     </section>
+  );
+}
+
+function Field({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={`block ${className}`}>
+      <span className="eyebrow mb-1.5 block">{label}</span>
+      {children}
+    </label>
   );
 }

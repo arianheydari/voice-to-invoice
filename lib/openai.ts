@@ -79,7 +79,7 @@ Rules:
 - lineItems: one entry per distinct billable item or service. "quantity" and "unitPrice" are plain numbers with no currency symbols.
   - "two hours at 45 an hour" -> quantity 2, unitPrice 45.
   - a lump sum like "30 pounds of parts" -> quantity 1, unitPrice 30.
-- taxRate: a percentage number only (e.g. 20 for "20% VAT"). null if not mentioned.
+- taxRate: the VAT percentage as a number (e.g. 20 for "20% VAT", 0 for "no VAT" / "zero-rated"). null if not mentioned (the app then applies the 20% UK standard rate).
 - currency: an ISO code (GBP, USD, EUR, ...) inferred from words like pounds/dollars/euros. null if unclear.
 - Dates: resolve relative expressions ("today", "next Friday", "net 30", "due in two weeks") to YYYY-MM-DD using the provided current date. null if not mentioned.
 - Do NOT calculate totals. Only provide per-item quantity and unitPrice.`;
@@ -138,7 +138,7 @@ export async function extractInvoice(
             unitPrice: Number.isFinite(it.unitPrice) ? it.unitPrice : 0,
           }))
         : [{ description: "", quantity: 1, unitPrice: 0 }],
-    taxRate: parsed.taxRate ?? 0,
+    taxRate: parsed.taxRate ?? 20, // default to UK standard VAT when unstated
     notes: parsed.notes ?? "",
   };
 }
